@@ -40,11 +40,14 @@ func (r *Response) setHeaders() *Response {
 	if r.IsNoCache() {
 		r.setNoCacheHeaders()
 	} else {
-		imt := ""
+		var imt, age string
 		if r.IsCacheImmutable() {
 			imt = ", immutable"
 		}
-		r.AddHeader("Cache-Control", fmt.Sprintf("max-age=%d%s", r.cacheAge, imt))
+		if r.cacheAge != nil {
+			age = fmt.Sprintf("%d", *r.cacheAge)
+		}
+		r.AddHeader("Cache-Control", fmt.Sprintf("max-age=%s%s", age, imt))
 	}
 
 	if r.IsExposeDuration() && r.reqTime != nil {
@@ -52,7 +55,7 @@ func (r *Response) setHeaders() *Response {
 		took := fmt.Sprintf("%dms", duration)
 		if duration > 999 {
 			durationSec := float64(duration) / float64(1000)
-			took = fmt.Sprintf("%.2fs", float64(durationSec)/float64(1000))
+			took = fmt.Sprintf("%.2fs", durationSec/float64(1000))
 		}
 		r.AddHeader("X-Took", took)
 	}
