@@ -79,8 +79,9 @@ type Response struct {
 	cacheImmutable bool
 	noCache        bool
 
-	html *string
-	meta map[string]any
+	html  *string
+	meta  map[string]any
+	bytes []byte
 
 	headers        []header
 	contentType    string
@@ -155,6 +156,17 @@ func (r *Response) SetHtml(html *string) *Response {
 
 func (r *Response) GetHtml() *string {
 	return r.html
+}
+
+func (r *Response) SetBytes(byt []byte) *Response {
+	r.bytes = byt
+	return r
+}
+func (r *Response) GetBytes() []byte {
+	return r.bytes
+}
+func (r *Response) HasBytes() bool {
+	return len(r.bytes) > 0
 }
 
 func (r *Response) SetMeta(key string, value any) *Response {

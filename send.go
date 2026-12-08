@@ -18,18 +18,22 @@ import (
 )
 
 func (r *Response) Send() error {
-	isNoContent := r.IsNoContent()
-	isNoBody := r.noBody
-	hasBody := r.body != nil
-	hasFile := r.file != nil
+	var (
+		isNoContent = r.IsNoContent()
+		isNoBody    = r.noBody
+		hasBody     = r.body != nil
+		hasFile     = r.file != nil
 
-	var payload []byte
-	var err error
+		payload []byte
+		err     error
+	)
 	if !isNoContent && !hasBody && !isNoBody {
 		r.buildBody()
 	}
 	if !isNoContent && !isNoBody && !hasFile {
-		if r.html != nil {
+		if len(r.bytes) > 0 {
+			payload = r.bytes
+		} else if r.html != nil {
 			payload = []byte(*r.html)
 		} else if r.body != nil {
 			payload, err = json.Marshal(*r.body)
@@ -39,7 +43,7 @@ func (r *Response) Send() error {
 		err = r.setFileHeaders()
 	}
 	r.setHeaders().sendHeaders()
-	r.doSend(&payload)
+	r.doSend(payload)
 	return err
 }
 
@@ -99,14 +103,14 @@ func (r *Response) SendErrorFormatted(code int, key string, setHttp bool) error 
 	return r.Send()
 }
 
-func (r *Response) doSend(payload *[]byte) {
+func (r *Response) doSend(payload []byte) {
 	switch cl := r.client.(type) {
 	case *gin.Context:
-		cl.Data(r.code, r.contentType, *payload)
+		cl.Data(r.code, r.contentType, payload)
 	case *http.ResponseWriter:
 		c := *cl
 		c.WriteHeader(r.code)
-		_, err := c.Write(*payload)
+		_, err := c.Write(payload)
 		if err != nil {
 			log.Printf("[analike/response] error writing response: %#v", err)
 		}
